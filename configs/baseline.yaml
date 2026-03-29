@@ -1,0 +1,5 @@
+mode: baseline
+max_steps: 30
+model: claude-sonnet-4-6
+temperature: 1.0
+log_level: INFO
