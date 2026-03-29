@@ -136,7 +136,7 @@ class SWEAgentWrapper:
                     # Call on_step_start hook
                     if self.hook:
                         current_action = getattr(agent, 'last_action', 'unknown')
-                        await self.hook.on_step_start(ctx, step, str(current_action))
+                        await self.hook.on_step_start(ctx, step_number=step, current_action=str(current_action))
 
                     # Execute one step of SWE-agent
                     observation = getattr(agent, 'step', lambda: "")()
@@ -200,12 +200,25 @@ class SWEAgentWrapper:
             # For now, assume any patch is at least partial
             resolution = ResolutionGrade.PARTIAL
 
+        # Extract regime history and interventions from hook if available
+        regimes_observed = []
+        interventions_applied = []
+        if hasattr(self.hook, 'regime_history'):
+            regimes_observed = list(self.hook.regime_history)
+        if hasattr(self.hook, 'interventions'):
+            interventions_applied = list(self.hook.interventions)
+
+        # Determine mode based on hook presence
+        mode = "attractor" if self.hook else "baseline"
+
         return PatchResult(
             instance_id=instance.instance_id,
             patch=patch,
-            mode="baseline",  # or "attractor" if using AttractorFlow hooks
+            mode=mode,
             resolution=resolution,
             steps_taken=self.max_steps,
+            regimes_observed=regimes_observed,
+            interventions_applied=interventions_applied,
             error=error_message,
         )
 
@@ -232,7 +245,7 @@ class SWEAgentWrapper:
         return HookContext(
             instance_id=instance.instance_id,
             episode_id=episode_id,
-            step=step,
+            step_number=step,
             max_steps=self.max_steps,
             repo_name=instance.repo,
             metrics=metrics_snapshot,

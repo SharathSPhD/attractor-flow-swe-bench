@@ -92,7 +92,7 @@ class AttractorFlowHook(AgentHook):
             if metrics_obj is None:
                 from swebench_af.types import MetricsSnapshot
                 metrics_obj = MetricsSnapshot(
-                    step=ctx.step,
+                    step=ctx.step_number,
                     tool_call_count=len(tool_calls),
                     edited_files=[],
                     fail_to_pass_passing=[],
@@ -116,35 +116,35 @@ class AttractorFlowHook(AgentHook):
                 )
 
             # Record state every step
-            state_text = self.formatter.format(ctx.step, observation, metrics_obj, instance_obj)
+            state_text = self.formatter.format(ctx.step_number, observation, metrics_obj, instance_obj)
             await self.af.record_state(state_text, "")
 
             # Get regime every N steps
-            if ctx.step % REGIME_CHECK_EVERY_N_STEPS == 0:
+            if ctx.step_number % REGIME_CHECK_EVERY_N_STEPS == 0:
                 regime_result = await self.af.get_regime()
                 regime_name = regime_result.get("regime", "UNKNOWN")
                 self._regime_history.append(regime_name)
-                logger.debug(f"Step {ctx.step}: Regime = {regime_name}")
+                logger.debug(f"Step {ctx.step_number}: Regime = {regime_name}")
 
                 # Check bifurcation every M steps
                 bifurc_result = None
-                if ctx.step % BIFURCATION_CHECK_EVERY_N_STEPS == 0:
+                if ctx.step_number % BIFURCATION_CHECK_EVERY_N_STEPS == 0:
                     bifurc_result = await self.af.detect_bifurcation()
                     bifurc_type = bifurc_result.get("bifurcation_type", "NONE")
-                    logger.debug(f"Step {ctx.step}: Bifurcation check = {bifurc_type}")
+                    logger.debug(f"Step {ctx.step_number}: Bifurcation check = {bifurc_type}")
 
                 # Apply policy
                 agent_state = AgentState(
                     instance_id=ctx.instance_id,
                     episode_id=ctx.episode_id,
-                    step=ctx.step,
+                    step=ctx.step_number,
                 )
                 action = self.policy.apply(regime_result, agent_state, bifurc_result)
                 self._last_policy_action = action
 
                 if action != PolicyAction.CONTINUE:
-                    self._interventions.append(f"step_{ctx.step}:{action.value}")
-                    logger.info(f"Step {ctx.step}: Policy action = {action.value}")
+                    self._interventions.append(f"step_{ctx.step_number}:{action.value}")
+                    logger.info(f"Step {ctx.step_number}: Policy action = {action.value}")
 
         except Exception as e:
             logger.error(f"Error in on_step_end: {e}", exc_info=True)

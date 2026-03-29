@@ -17,7 +17,7 @@ class HookContext:
     """Context passed to hook methods during evaluation."""
     instance_id: str
     episode_id: str
-    step: int
+    step_number: int
     max_steps: int
     repo_name: str
     current_observation: str = ""

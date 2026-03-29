@@ -84,7 +84,7 @@ async def test_run_instance_basic(sample_instance, mock_agent_factory, mock_hook
     # Verify result structure
     assert isinstance(result, PatchResult)
     assert result.instance_id == sample_instance.instance_id
-    assert result.mode == "baseline"
+    assert result.mode == "attractor"
     assert result.steps_taken == 30
 
     # Verify hook calls
