@@ -85,10 +85,19 @@ class ParallelManager:
             results = await asyncio.gather(
                 sub_agent_a.run(instance),
                 sub_agent_b.run(instance),
+                return_exceptions=True,
             )
 
-            patch_a, metadata_a = results[0]
-            patch_b, metadata_b = results[1]
+            # Handle per-branch exceptions
+            if isinstance(results[0], Exception):
+                patch_a, metadata_a = "", {"error": str(results[0]), "branch": "A"}
+            else:
+                patch_a, metadata_a = results[0]
+
+            if isinstance(results[1], Exception):
+                patch_b, metadata_b = "", {"error": str(results[1]), "branch": "B"}
+            else:
+                patch_b, metadata_b = results[1]
 
             logger.info(f"Branch A complete. Patch length: {len(patch_a)}")
             logger.info(f"Branch B complete. Patch length: {len(patch_b)}")

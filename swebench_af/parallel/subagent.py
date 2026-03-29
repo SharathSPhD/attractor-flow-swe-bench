@@ -60,17 +60,20 @@ class AttractorSubAgent:
             original_max_steps = self.wrapper.max_steps
             self.wrapper.max_steps = self.max_steps
 
-            result = await self.wrapper.run_instance(modified_instance)
+            try:
+                result = await self.wrapper.run_instance(modified_instance)
 
-            self.wrapper.max_steps = original_max_steps
+                # Return patch and metadata
+                metadata = {
+                    "hint": self.semantic_hint,
+                    "steps_taken": result.steps_taken,
+                    "error": result.error,
+                }
+                return (result.patch, metadata)
 
-            # Return patch and metadata
-            metadata = {
-                "hint": self.semantic_hint,
-                "steps_taken": result.steps_taken,
-                "error": result.error,
-            }
-            return (result.patch, metadata)
+            finally:
+                # Restore original max_steps, even if error occurs
+                self.wrapper.max_steps = original_max_steps
 
         except Exception as e:
             logger.error(f"Error in sub-agent branch: {e}", exc_info=True)
