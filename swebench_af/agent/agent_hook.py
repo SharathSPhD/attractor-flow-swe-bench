@@ -1,0 +1,64 @@
+"""
+Abstract base class for agent hooks.
+
+This module defines the hook interface that integrates with SWE-agent's evaluation loop.
+Task 3 will flesh out the concrete implementations and expand this interface.
+"""
+
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from typing import Optional, List
+
+
+@dataclass
+class HookContext:
+    """Context passed to hook methods during evaluation."""
+    instance_id: str
+    episode_id: str
+    step: int
+    max_steps: int
+    current_observation: str = ""
+    last_tool_calls: List[str] = field(default_factory=list)
+
+
+class AgentHook(ABC):
+    """
+    Abstract base class for hooks that integrate with SWE-agent's evaluation loop.
+
+    Implementations should be async-safe for use in concurrent evaluation scenarios.
+    """
+
+    @abstractmethod
+    async def on_instance_start(
+        self,
+        instance_id: str,
+        problem_statement: str,
+        repo_name: str,
+    ) -> None:
+        """Called when evaluation of an instance starts."""
+        pass
+
+    @abstractmethod
+    async def on_step_start(self, ctx: HookContext, step_number: int, current_action: str) -> None:
+        """Called at the start of each evaluation step."""
+        pass
+
+    @abstractmethod
+    async def on_step_end(
+        self,
+        ctx: HookContext,
+        observation: str,
+        tool_calls: List[str],
+    ) -> None:
+        """Called at the end of each evaluation step."""
+        pass
+
+    @abstractmethod
+    async def on_instance_end(
+        self,
+        instance_id: str,
+        final_patch: str,
+        test_results: dict,
+    ) -> None:
+        """Called when evaluation of an instance completes."""
+        pass
