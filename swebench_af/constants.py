@@ -38,3 +38,7 @@ PITCHFORK_MAX_STEPS_PER_BRANCH = 15
 # Stuck detection thresholds
 STUCK_CONFIDENCE_THRESHOLD = 0.8
 STUCK_CONSECUTIVE_STEPS = 3
+
+# Difficulty heuristic thresholds (based on fail_to_pass count)
+DIFFICULTY_EASY_MAX_TESTS = 2    # fail_to_pass count ≤ this → easy
+DIFFICULTY_MEDIUM_MAX_TESTS = 5  # fail_to_pass count ≤ this → medium (else hard)

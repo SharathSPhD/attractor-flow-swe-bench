@@ -6,6 +6,7 @@ import random
 from typing import Optional
 
 from swebench_af.types import SWEbenchInstance
+from swebench_af.constants import DIFFICULTY_EASY_MAX_TESTS, DIFFICULTY_MEDIUM_MAX_TESTS
 
 
 class InstanceLoader:
@@ -82,15 +83,15 @@ def _assign_difficulty(instances: list[SWEbenchInstance]) -> list[SWEbenchInstan
     Assign difficulty label to instances based on fail_to_pass count.
 
     Heuristic:
-    - easy: <=2 tests
-    - medium: 3-5 tests
-    - hard: >5 tests
+    - easy: <= DIFFICULTY_EASY_MAX_TESTS
+    - medium: <= DIFFICULTY_MEDIUM_MAX_TESTS
+    - hard: > DIFFICULTY_MEDIUM_MAX_TESTS
     """
     for instance in instances:
         fail_count = len(instance.fail_to_pass)
-        if fail_count <= 2:
+        if fail_count <= DIFFICULTY_EASY_MAX_TESTS:
             instance.difficulty = "easy"
-        elif fail_count <= 5:
+        elif fail_count <= DIFFICULTY_MEDIUM_MAX_TESTS:
             instance.difficulty = "medium"
         else:
             instance.difficulty = "hard"

@@ -55,7 +55,7 @@ class SWEbenchInstance:
 
 
 @dataclass
-class TestResults:
+class EvaluationResults:
     """Results of running tests on a patch."""
     fail_to_pass_passed: list[str]    # which FAIL_TO_PASS tests now pass
     fail_to_pass_failed: list[str]    # which FAIL_TO_PASS tests still fail
@@ -69,6 +69,7 @@ class TestResults:
 
     @property
     def resolved(self) -> bool:
+        """Returns True if all fail_to_pass tests pass and no regressions."""
         return self.grade == ResolutionGrade.FULL
 
 

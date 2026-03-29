@@ -36,15 +36,23 @@ class ResultsCollector:
 
         Args:
             output_dir: Directory to write results to
+
+        Raises:
+            RuntimeError: If writing to output_dir fails due to I/O issues
         """
-        output_dir = Path(output_dir)
-        output_dir.mkdir(parents=True, exist_ok=True)
+        try:
+            output_dir = Path(output_dir)
+            output_dir.mkdir(parents=True, exist_ok=True)
 
-        # Write predictions.jsonl (SWE-bench format)
-        self._write_predictions(output_dir)
+            # Write predictions.jsonl (SWE-bench format)
+            self._write_predictions(output_dir)
 
-        # Write metrics.json (summary stats)
-        self._write_metrics(output_dir)
+            # Write metrics.json (summary stats)
+            self._write_metrics(output_dir)
+        except (IOError, OSError, PermissionError) as e:
+            raise RuntimeError(
+                f"Failed to write results to {output_dir}: {e}"
+            ) from e
 
     def _write_predictions(self, output_dir: Path) -> None:
         """Write predictions in SWE-bench format."""

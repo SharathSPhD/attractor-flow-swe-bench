@@ -1,18 +1,21 @@
 """
 Evaluate patches against SWE-bench test suites.
+
+Note: Docker/swebench evaluation backend is a Task 4 concern (deliberately stubbed).
+      Full integration deferred pending swebench container setup and API finalization.
 """
 
 import subprocess
 from typing import Optional
 
-from swebench_af.types import SWEbenchInstance, TestResults, ResolutionGrade
+from swebench_af.types import SWEbenchInstance, EvaluationResults, ResolutionGrade
 
 
 class InstanceEvaluator:
     """Evaluate a patch against a SWE-bench instance."""
 
     @staticmethod
-    def evaluate(instance: SWEbenchInstance, patch: str) -> TestResults:
+    def evaluate(instance: SWEbenchInstance, patch: str) -> EvaluationResults:
         """
         Evaluate a patch by applying it and running tests.
 
@@ -21,7 +24,7 @@ class InstanceEvaluator:
             patch: Unified diff patch string
 
         Returns:
-            TestResults with pass/fail counts and resolution grade
+            EvaluationResults with pass/fail counts and resolution grade
 
         Raises:
             NotImplementedError: If swebench docker is not available
@@ -48,9 +51,11 @@ def _evaluate_with_swebench(
     instance: SWEbenchInstance,
     patch: str,
     run_evaluation_func
-) -> TestResults:
+) -> EvaluationResults:
     """
     Use swebench.harness.run_evaluation if available.
+
+    TODO: Task 4 - Full swebench integration pending container and API finalization.
     """
     try:
         # Call swebench's evaluation function
@@ -62,7 +67,7 @@ def _evaluate_with_swebench(
             patch=patch
         )
 
-        # Parse result and return TestResults
+        # Parse result and return EvaluationResults
         # This is pseudo-code; actual format depends on swebench API
         return _parse_swebench_result(result, instance)
 
@@ -75,9 +80,11 @@ def _evaluate_with_swebench(
 def _evaluate_with_docker(
     instance: SWEbenchInstance,
     patch: str
-) -> TestResults:
+) -> EvaluationResults:
     """
     Use docker subprocess to run evaluation.
+
+    TODO: Task 4 - Docker evaluation backend deferred.
     """
     # This would invoke docker to:
     # 1. Clone/checkout the repo at base_commit
@@ -95,9 +102,9 @@ def _evaluate_with_docker(
 def _parse_swebench_result(
     result: dict,
     instance: SWEbenchInstance
-) -> TestResults:
+) -> EvaluationResults:
     """
-    Parse swebench evaluation result into TestResults.
+    Parse swebench evaluation result into EvaluationResults.
 
     This is a placeholder; actual parsing depends on swebench's result format.
     """
@@ -126,7 +133,7 @@ def _parse_swebench_result(
     else:
         grade = ResolutionGrade.NO
 
-    return TestResults(
+    return EvaluationResults(
         fail_to_pass_passed=fail_to_pass_passed,
         fail_to_pass_failed=fail_to_pass_failed,
         pass_to_pass_passed=pass_to_pass_passed,

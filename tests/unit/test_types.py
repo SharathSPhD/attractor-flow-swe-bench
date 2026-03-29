@@ -6,7 +6,7 @@ from swebench_af.types import (
     PolicyAction,
     ResolutionGrade,
     SWEbenchInstance,
-    TestResults,
+    EvaluationResults,
     ScoreResult,
     PatchResult,
     MetricsSnapshot,
@@ -93,12 +93,12 @@ class TestSWEbenchInstance:
         assert instance.difficulty is None
 
 
-class TestTestResults:
-    """Test TestResults dataclass."""
+class TestEvaluationResults:
+    """Test EvaluationResults dataclass."""
 
     def test_resolved_property_full(self):
         """Test resolved property when grade is FULL."""
-        results = TestResults(
+        results = EvaluationResults(
             fail_to_pass_passed=["test1", "test2"],
             fail_to_pass_failed=[],
             pass_to_pass_passed=["test3"],
@@ -111,7 +111,7 @@ class TestTestResults:
 
     def test_resolved_property_partial(self):
         """Test resolved property when grade is PARTIAL."""
-        results = TestResults(
+        results = EvaluationResults(
             fail_to_pass_passed=["test1"],
             fail_to_pass_failed=["test2"],
             pass_to_pass_passed=["test3"],
@@ -124,7 +124,7 @@ class TestTestResults:
 
     def test_resolved_property_no(self):
         """Test resolved property when grade is NO."""
-        results = TestResults(
+        results = EvaluationResults(
             fail_to_pass_passed=[],
             fail_to_pass_failed=["test1", "test2"],
             pass_to_pass_passed=[],
@@ -137,7 +137,7 @@ class TestTestResults:
 
     def test_fail_to_pass_count_property(self):
         """Test fail_to_pass_count property."""
-        results = TestResults(
+        results = EvaluationResults(
             fail_to_pass_passed=["a", "b", "c"],
             fail_to_pass_failed=["d"],
             pass_to_pass_passed=[],
