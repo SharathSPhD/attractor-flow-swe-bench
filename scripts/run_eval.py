@@ -148,7 +148,11 @@ async def main() -> int:
         "seed": args.seed,
     }
 
-    config = load_config(args.config, cli_overrides)
+    try:
+        config = load_config(args.config, cli_overrides)
+    except Exception as e:
+        logger.error(f"Failed to parse config file {args.config}: {e}")
+        return 1
 
     # Validate required config
     required_keys = ["mode", "max_steps", "model"]

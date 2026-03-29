@@ -178,6 +178,6 @@ Install: `pip install -e ".[dev]"` (once `pyproject.toml` is complete in Task 4)
 |------|--------|--------|
 | Repo setup | Done | d669329 |
 | Task 1: Harness & Types | Done | ade2917 |
-| Task 2: AttractorFlow Integration | Pending | — |
-| Task 3: SWE-agent Wrapper + Parallel | Pending | — |
-| Task 4: Orchestration, Scripts, Tests | Pending | — |
+| Task 2: AttractorFlow Integration | Done | — |
+| Task 3: SWE-agent Wrapper + Parallel | Done | — |
+| Task 4: Orchestration, Scripts, Tests | Done | — |

@@ -112,15 +112,24 @@ class SWEAgentWrapper:
         tracker = MetricsTracker(instance.fail_to_pass)
         patch = ""
         error_message = None
+        # Use local hook reference so failures can disable it without mutating self.hook
+        hook = self.hook
 
         try:
-            # Call on_instance_start hook
-            if self.hook:
-                await self.hook.on_instance_start(
-                    instance.instance_id,
-                    instance.problem_statement,
-                    instance.repo,
-                )
+            # Call on_instance_start hook — isolated so hook failures don't abort evaluation
+            if hook:
+                try:
+                    await hook.on_instance_start(
+                        instance.instance_id,
+                        instance.problem_statement,
+                        instance.repo,
+                    )
+                except Exception as hook_exc:
+                    logger.warning(
+                        f"Hook on_instance_start failed for {instance.instance_id}: {hook_exc}. "
+                        f"Continuing without hook."
+                    )
+                    hook = None
 
             # Initialize SWE-agent for this instance
             agent = self._agent_factory()
@@ -134,9 +143,9 @@ class SWEAgentWrapper:
                     )
 
                     # Call on_step_start hook
-                    if self.hook:
+                    if hook:
                         current_action = getattr(agent, 'last_action', 'unknown')
-                        await self.hook.on_step_start(ctx, step_number=step, current_action=str(current_action))
+                        await hook.on_step_start(ctx, step_number=step, current_action=str(current_action))
 
                     # Execute one step of SWE-agent
                     observation = getattr(agent, 'step', lambda: "")()
@@ -160,8 +169,8 @@ class SWEAgentWrapper:
                     ctx_with_metrics = self._build_hook_context(
                         instance, episode_id, step, tracker
                     )
-                    if self.hook:
-                        await self.hook.on_step_end(
+                    if hook:
+                        await hook.on_step_end(
                             ctx_with_metrics,
                             observation,
                             [str(tc) for tc in tool_calls],
@@ -182,8 +191,8 @@ class SWEAgentWrapper:
             patch = getattr(agent, 'patch', "")
 
             # Call on_instance_end hook
-            if self.hook:
-                await self.hook.on_instance_end(
+            if hook:
+                await hook.on_instance_end(
                     instance.instance_id,
                     patch,
                     {},
@@ -200,7 +209,7 @@ class SWEAgentWrapper:
             # For now, assume any patch is at least partial
             resolution = ResolutionGrade.PARTIAL
 
-        # Extract regime history and interventions from hook if available
+        # Extract regime history and interventions from original hook reference
         regimes_observed = []
         interventions_applied = []
         if hasattr(self.hook, 'regime_history'):
@@ -208,7 +217,9 @@ class SWEAgentWrapper:
         if hasattr(self.hook, 'interventions'):
             interventions_applied = list(self.hook.interventions)
 
-        # Determine mode based on hook presence
+        # Determine mode based on original hook presence (not local which may be cleared)
+
+
         mode = "attractor" if self.hook else "baseline"
 
         return PatchResult(

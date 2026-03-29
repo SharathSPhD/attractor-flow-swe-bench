@@ -103,7 +103,7 @@ class Orchestrator:
         Run one instance in one mode.
 
         For "baseline": SWEAgentWrapper with no hook
-        For "attractor": SWEAgentWrapper with AttractorFlowHook
+        For "attractor": SWEAgentWrapper with AttractorFlowHook wrapped in async context manager
 
         Args:
             instance: SWEbenchInstance to evaluate
@@ -113,34 +113,43 @@ class Orchestrator:
             PatchResult with patch, metadata, and any errors
         """
         try:
-            hook = None
             if mode == "attractor":
                 try:
-                    af_client = AttractorFlowClient()
-                    hook = AttractorFlowHook(af_client)
+                    async with AttractorFlowClient() as af_client:
+                        hook = AttractorFlowHook(af_client)
+                        wrapper = SWEAgentWrapper(
+                            model_name=self.model,
+                            max_steps=self.max_steps,
+                            hook=hook,
+                            temperature=self.temperature,
+                        )
+                        result = await wrapper.run_instance(instance)
+                        result.mode = mode
+                        logger.info(
+                            f"Instance {instance.instance_id} (attractor): {result.resolution.value} "
+                            f"(steps={result.steps_taken})"
+                        )
+                        return result
                 except Exception as e:
                     logger.warning(
-                        f"Failed to initialize AttractorFlow for {instance.instance_id}: {e}. "
+                        f"AttractorFlow unavailable for {instance.instance_id}: {e}. "
                         f"Falling back to baseline mode."
                     )
                     mode = "baseline"
-                    hook = None
 
+            # baseline mode (or attractor fallback)
             wrapper = SWEAgentWrapper(
                 model_name=self.model,
                 max_steps=self.max_steps,
-                hook=hook,
+                hook=None,
                 temperature=self.temperature,
             )
-
             result = await wrapper.run_instance(instance)
             result.mode = mode
-
             logger.info(
                 f"Instance {instance.instance_id} ({mode}): {result.resolution.value} "
                 f"(steps={result.steps_taken})"
             )
-
             return result
 
         except Exception as e:

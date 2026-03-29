@@ -16,7 +16,8 @@ class MockAttractorFlowClient:
         """
         self.calls = []
         self.regime_sequence = regime_sequence or ["EXPLORING", "CONVERGING", "CONVERGING"]
-        self.call_count = 0
+        self.call_count = 0          # total MCP calls across all methods
+        self._regime_idx = 0         # separate index for regime_sequence cycling
 
     async def __aenter__(self):
         """Async context manager entry."""
@@ -37,10 +38,12 @@ class MockAttractorFlowClient:
         Returns:
             Response dict simulating successful recording
         """
+        count = self.call_count
         self.calls.append(("record_state", state_text[:50] if len(state_text) > 50 else state_text))
+        self.call_count += 1
         return {
-            "step_index": self.call_count,
-            "buffer_size": self.call_count + 1,
+            "step_index": count,
+            "buffer_size": count + 1,
             "goal_set": bool(goal_text),
             "message": "ok",
         }
@@ -53,8 +56,9 @@ class MockAttractorFlowClient:
             Response dict with regime, confidence, and action
         """
         self.calls.append(("get_regime", self.call_count))
-        regime = self.regime_sequence[min(self.call_count, len(self.regime_sequence) - 1)]
+        regime = self.regime_sequence[min(self._regime_idx, len(self.regime_sequence) - 1)]
         self.call_count += 1
+        self._regime_idx += 1
         return {
             "regime": regime,
             "confidence": 0.85,
@@ -75,6 +79,7 @@ class MockAttractorFlowClient:
             Response dict with FTLE and stability info
         """
         self.calls.append(("get_lyapunov", self.call_count))
+        self.call_count += 1
         return {
             "ftle": -0.15,
             "ftle_trend": -0.01,
@@ -94,6 +99,7 @@ class MockAttractorFlowClient:
             Response dict indicating no bifurcation
         """
         self.calls.append(("detect_bifurcation", self.call_count))
+        self.call_count += 1
         return {
             "detected": False,
             "bifurcation_type": None,
