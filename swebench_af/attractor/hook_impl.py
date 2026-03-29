@@ -40,6 +40,9 @@ class AttractorFlowHook(AgentHook):
         self._current_session_id: Optional[str] = None
         self._last_policy_action: Optional[PolicyAction] = None
         self._repo_name: Optional[str] = None
+        self._on_step_end_count: int = 0
+        self._regime_check_steps: List[int] = []
+        self._bifurcation_check_steps: List[int] = []
 
     async def on_instance_start(
         self, instance_id: str, problem_statement: str, repo_name: str
@@ -84,6 +87,9 @@ class AttractorFlowHook(AgentHook):
         Apply policy when appropriate.
         """
         try:
+            # Track on_step_end call count
+            self._on_step_end_count += 1
+
             # Use real metrics and instance from HookContext (fixes dummy-object anti-pattern)
             metrics_obj = ctx.metrics
             instance_obj = ctx.instance
@@ -121,6 +127,7 @@ class AttractorFlowHook(AgentHook):
 
             # Get regime every N steps
             if ctx.step_number % REGIME_CHECK_EVERY_N_STEPS == 0:
+                self._regime_check_steps.append(ctx.step_number)
                 regime_result = await self.af.get_regime()
                 regime_name = regime_result.get("regime", "UNKNOWN")
                 self._regime_history.append(regime_name)
@@ -129,6 +136,7 @@ class AttractorFlowHook(AgentHook):
                 # Check bifurcation every M steps
                 bifurc_result = None
                 if ctx.step_number % BIFURCATION_CHECK_EVERY_N_STEPS == 0:
+                    self._bifurcation_check_steps.append(ctx.step_number)
                     bifurc_result = await self.af.detect_bifurcation()
                     bifurc_type = bifurc_result.get("bifurcation_type", "NONE")
                     logger.debug(f"Step {ctx.step_number}: Bifurcation check = {bifurc_type}")
@@ -178,6 +186,21 @@ class AttractorFlowHook(AgentHook):
     def interventions(self) -> List[str]:
         """Return copy of interventions."""
         return self._interventions.copy()
+
+    @property
+    def on_step_end_count(self) -> int:
+        """Return the number of times on_step_end was called."""
+        return self._on_step_end_count
+
+    @property
+    def regime_check_steps(self) -> List[int]:
+        """Return copy of steps at which get_regime was called."""
+        return self._regime_check_steps.copy()
+
+    @property
+    def bifurcation_check_steps(self) -> List[int]:
+        """Return copy of steps at which detect_bifurcation was called."""
+        return self._bifurcation_check_steps.copy()
 
     def get_last_policy_action(self) -> Optional[PolicyAction]:
         """Return the last PolicyAction taken, or None."""

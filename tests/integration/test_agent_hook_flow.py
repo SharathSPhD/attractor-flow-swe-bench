@@ -8,6 +8,10 @@ import pytest
 from swebench_af.agent.swe_agent_wrapper import SWEAgentWrapper
 from swebench_af.agent.agent_hook import HookContext
 from swebench_af.attractor.hook_impl import AttractorFlowHook
+from swebench_af.constants import (
+    REGIME_CHECK_EVERY_N_STEPS,
+    BIFURCATION_CHECK_EVERY_N_STEPS,
+)
 from swebench_af.types import (
     SWEbenchInstance,
     MetricsSnapshot,
@@ -38,12 +42,13 @@ async def test_hook_callback_sequence():
     hook = AttractorFlowHook(af_client)
 
     # Create wrapper with mock factory
+    max_steps = 5
     def mock_agent_factory():
-        return MockSWEAgent(max_steps=5, should_succeed=True)
+        return MockSWEAgent(max_steps=max_steps, should_succeed=True)
 
     wrapper = SWEAgentWrapper(
         model_name="claude-sonnet-4-6",
-        max_steps=5,
+        max_steps=max_steps,
         hook=hook,
         agent_factory=mock_agent_factory,
     )
@@ -68,18 +73,41 @@ async def test_hook_callback_sequence():
     # Assertions
     assert result.instance_id == instance.instance_id
     assert result.mode == "attractor"
-    assert result.steps_taken == 5
+    assert result.steps_taken == max_steps
     assert result.patch is not None
     assert len(af_client.calls) > 0
 
-    # Check that record_state was called at least once
+    # Fix 1: Verify on_instance_start was called by checking session ID
+    assert hook._current_session_id is not None
+
+    # Fix 2: Verify on_step_end was called for each step
+    assert hook.on_step_end_count == max_steps
+
+    # Check that record_state was called once per step + once at instance start
     record_state_calls = [c for c in af_client.calls if c[0] == "record_state"]
-    assert len(record_state_calls) > 0
+    assert len(record_state_calls) == max_steps + 1  # +1 for on_instance_start
+
+    # Fix 3: Verify get_regime called at correct steps
+    expected_regime_steps = [s for s in range(max_steps) if s % REGIME_CHECK_EVERY_N_STEPS == 0]
+    assert hook.regime_check_steps == expected_regime_steps
+    assert len(hook.regime_check_steps) > 0
+
+    # Fix 4: Verify get_regime calls tracked in mock
+    get_regime_calls = [c for c in af_client.calls if c[0] == "get_regime"]
+    assert len(get_regime_calls) == len(expected_regime_steps)
 
     # Check that the hook has regime history (regimes observed every 3 steps)
     # With max_steps=5, regimes should be checked at steps 0 and 3
     assert len(hook.regime_history) > 0
     assert hook.regime_history[0] in ["EXPLORING", "CONVERGING"]
+
+    # Fix 5: Verify detect_bifurcation called at correct steps (every 10 steps, so step 0)
+    expected_bifurcation_steps = [s for s in range(max_steps) if s % BIFURCATION_CHECK_EVERY_N_STEPS == 0]
+    assert hook.bifurcation_check_steps == expected_bifurcation_steps
+
+    # Fix 6: Verify regimes_observed is populated
+    assert result.regimes_observed == hook.regime_history
+    assert len(result.regimes_observed) > 0
 
 
 @pytest.mark.asyncio

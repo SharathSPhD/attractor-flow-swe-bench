@@ -52,6 +52,7 @@ class MockAttractorFlowClient:
         Returns:
             Response dict with regime, confidence, and action
         """
+        self.calls.append(("get_regime", self.call_count))
         regime = self.regime_sequence[min(self.call_count, len(self.regime_sequence) - 1)]
         self.call_count += 1
         return {
@@ -73,6 +74,7 @@ class MockAttractorFlowClient:
         Returns:
             Response dict with FTLE and stability info
         """
+        self.calls.append(("get_lyapunov", self.call_count))
         return {
             "ftle": -0.15,
             "ftle_trend": -0.01,
@@ -91,6 +93,7 @@ class MockAttractorFlowClient:
         Returns:
             Response dict indicating no bifurcation
         """
+        self.calls.append(("detect_bifurcation", self.call_count))
         return {
             "detected": False,
             "bifurcation_type": None,

@@ -38,8 +38,8 @@ class RegimePolicy:
         """
         # Check bifurcation first (highest priority)
         if bifurc_result:
-            bifurc_type = bifurc_result.get("bifurcation_type", "").upper()
-            if bifurc_type == "PITCHFORK":
+            bifurc_type = bifurc_result.get("bifurcation_type") or ""
+            if bifurc_type and bifurc_type.upper() == "PITCHFORK":
                 return PolicyAction.SPAWN_PARALLEL
 
         # Extract regime metrics
