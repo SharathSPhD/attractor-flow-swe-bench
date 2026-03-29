@@ -39,12 +39,16 @@ class AttractorFlowHook(AgentHook):
         self._interventions: List[str] = []
         self._current_session_id: Optional[str] = None
         self._last_policy_action: Optional[PolicyAction] = None
+        self._repo_name: Optional[str] = None
 
     async def on_instance_start(
         self, instance_id: str, problem_statement: str, repo_name: str
     ) -> None:
         """Setup session namespace, record goal."""
         try:
+            # Store repo_name for use in on_step_end
+            self._repo_name = repo_name
+
             # Setup session with unique ID
             episode_id = f"{repo_name}_{instance_id}".replace("/", "_")[:30]
             self._current_session_id = AttractorFlowSessionManager.setup_for_instance(

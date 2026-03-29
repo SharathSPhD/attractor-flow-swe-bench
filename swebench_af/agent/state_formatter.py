@@ -59,7 +59,7 @@ Recent Action: {action_summary}"""
         if metrics.fail_to_pass_total == 0:
             return "INITIALIZING"
 
-        passing_ratio = metrics.fail_to_pass_passing.__len__() / metrics.fail_to_pass_total
+        passing_ratio = len(metrics.fail_to_pass_passing) / metrics.fail_to_pass_total
         if passing_ratio > 0.5:
             return "CONVERGING"
 

@@ -17,6 +17,7 @@ class HookContext:
     episode_id: str
     step: int
     max_steps: int
+    repo_name: str
     current_observation: str = ""
     last_tool_calls: List[str] = field(default_factory=list)
 
