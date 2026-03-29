@@ -2,12 +2,14 @@
 Abstract base class for agent hooks.
 
 This module defines the hook interface that integrates with SWE-agent's evaluation loop.
-Task 3 will flesh out the concrete implementations and expand this interface.
 """
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Optional, List
+from typing import Optional, List, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from swebench_af.types import MetricsSnapshot, SWEbenchInstance
 
 
 @dataclass
@@ -20,6 +22,8 @@ class HookContext:
     repo_name: str
     current_observation: str = ""
     last_tool_calls: List[str] = field(default_factory=list)
+    metrics: Optional["MetricsSnapshot"] = None  # Real MetricsSnapshot (not dummy)
+    instance: Optional["SWEbenchInstance"] = None  # Real SWEbenchInstance (not dummy)
 
 
 class AgentHook(ABC):

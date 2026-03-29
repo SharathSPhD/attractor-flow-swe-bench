@@ -84,30 +84,36 @@ class AttractorFlowHook(AgentHook):
         Apply policy when appropriate.
         """
         try:
-            # Create a dummy metrics object for formatting
-            # In real usage, this would come from agent state tracking
-            metrics_obj = type(
-                "MetricsSnapshot",
-                (),
-                {
-                    "step": ctx.step,
-                    "tool_call_count": len(tool_calls),
-                    "edited_files": [],
-                    "fail_to_pass_passing": [],
-                    "fail_to_pass_total": 0,
-                    "last_error": None,
-                    "last_action_summary": observation[:200] if observation else None,
-                },
-            )()
+            # Use real metrics and instance from HookContext (fixes dummy-object anti-pattern)
+            metrics_obj = ctx.metrics
+            instance_obj = ctx.instance
 
-            instance_obj = type(
-                "SWEbenchInstance",
-                (),
-                {
-                    "instance_id": ctx.instance_id,
-                    "problem_statement": "Instance in progress",
-                },
-            )()
+            # If metrics/instance not available, fall back to minimal defaults
+            if metrics_obj is None:
+                from swebench_af.types import MetricsSnapshot
+                metrics_obj = MetricsSnapshot(
+                    step=ctx.step,
+                    tool_call_count=len(tool_calls),
+                    edited_files=[],
+                    fail_to_pass_passing=[],
+                    fail_to_pass_total=0,
+                    last_error=None,
+                    last_action_summary=observation[:200] if observation else None,
+                )
+
+            if instance_obj is None:
+                from swebench_af.types import SWEbenchInstance
+                instance_obj = SWEbenchInstance(
+                    instance_id=ctx.instance_id,
+                    repo=ctx.repo_name,
+                    base_commit="",
+                    problem_statement="Instance in progress",
+                    hints_text="",
+                    fail_to_pass=[],
+                    pass_to_pass=[],
+                    environment_setup_commit="",
+                    version="",
+                )
 
             # Record state every step
             state_text = self.formatter.format(ctx.step, observation, metrics_obj, instance_obj)
